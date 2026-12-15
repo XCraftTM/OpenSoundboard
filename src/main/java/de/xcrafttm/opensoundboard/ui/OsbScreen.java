@@ -13,7 +13,8 @@ import java.util.List;
  * Base class for every OpenSoundboard screen. All version divergence the UI cares about is
  * isolated here, so subclasses and widgets stay 100% version-neutral:
  *  - render pipeline: {@code render(GuiGraphics)} (1.21.x) vs
- *    {@code extractRenderState(GuiGraphicsExtractor)} (26.x);
+ *    {@code extractRenderState(GuiGraphicsExtractor)} (26.x, where 26.4 moved the mouse position
+ *    from the arguments into the extractor);
  *  - input: primitive args (1.21.1) vs event objects (>=1.21.11).
  *
  * It also owns the shared screen frame. The modern style draws a centered panel with a title bar;
@@ -286,13 +287,19 @@ public abstract class OsbScreen extends Screen {
     }
 
     // ---- render entrypoint (26.1 render overhaul) --------------------------------------
-    //? if >=26 {
+    //? if >=26.4 {
     @Override
+    public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g) {
+        super.extractRenderState(g);
+        paint(new UiCanvas(g, this.font, g.mouseX(), g.mouseY()));
+    }
+    //?} else if >=26 {
+    /*@Override
     public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
         paint(new UiCanvas(g, this.font, mouseX, mouseY));
     }
-    //?} else {
+    *///?} else {
     /*@Override
     public void render(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float delta) {
         super.render(g, mouseX, mouseY, delta);

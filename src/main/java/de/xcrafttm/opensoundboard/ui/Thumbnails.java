@@ -3,7 +3,6 @@ package de.xcrafttm.opensoundboard.ui;
 import com.mojang.blaze3d.platform.NativeImage;
 import de.xcrafttm.opensoundboard.OpenSoundboardClient;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 
 import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
@@ -46,7 +45,11 @@ public final class Thumbnails {
         //?} else {
         /*net.minecraft.resources.ResourceLocation id;
         *///?}
-        DynamicTexture texture;
+        //? if >=26.4 {
+        net.minecraft.client.renderer.texture.TextureResources texture;
+        //?} else {
+        /*net.minecraft.client.renderer.texture.DynamicTexture texture;
+        *///?}
     }
 
     private static final Map<String, Entry> CACHE = new ConcurrentHashMap<>();
@@ -81,7 +84,7 @@ public final class Thumbnails {
         }
         if (entry.status != Status.READY || entry.id == null) return false;
         //? if >=1.21.11 {
-        c.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, entry.id, x, y, 0F, 0F, w, h,
+        c.g.blit(UiCanvas.TEXTURED, entry.id, x, y, 0F, 0F, w, h,
                 TEXTURE_W, TEXTURE_H, TEXTURE_W, TEXTURE_H);
         //?} else {
         /*c.g.blit(entry.id, x, y, w, h, 0F, 0F, TEXTURE_W, TEXTURE_H, TEXTURE_W, TEXTURE_H);
@@ -119,16 +122,23 @@ public final class Thumbnails {
     private static void upload(String key, Entry entry, byte[] png) {
         if (CACHE.get(key) != entry) return;
         try {
-            NativeImage image = NativeImage.read(png);
             String path = "thumbnail/" + key.toLowerCase().replaceAll("[^a-z0-9_-]", "_") + "_" + Integer.toHexString(key.hashCode());
-            //? if >=1.21.11 {
+            var textures = Minecraft.getInstance().getTextureManager();
+            //? if >=26.4 {
             entry.id = net.minecraft.resources.Identifier.fromNamespaceAndPath(OpenSoundboardClient.MOD_ID, path);
-            entry.texture = new DynamicTexture(() -> "OpenSoundboard thumbnail", image);
-            //?} else {
+            try (NativeImage image = NativeImage.read(png)) {
+                entry.texture = net.minecraft.client.renderer.texture.TextureResources.from2dImage(() -> "OpenSoundboard thumbnail", image);
+            }
+            textures.registerProvider(entry.id, new net.minecraft.client.renderer.texture.ExternalTextureProvider(entry.texture));
+            //?} else if >=1.21.11 {
+            /*entry.id = net.minecraft.resources.Identifier.fromNamespaceAndPath(OpenSoundboardClient.MOD_ID, path);
+            entry.texture = new net.minecraft.client.renderer.texture.DynamicTexture(() -> "OpenSoundboard thumbnail", NativeImage.read(png));
+            textures.register(entry.id, entry.texture);
+            *///?} else {
             /*entry.id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(OpenSoundboardClient.MOD_ID, path);
-            entry.texture = new DynamicTexture(image);
+            entry.texture = new net.minecraft.client.renderer.texture.DynamicTexture(NativeImage.read(png));
+            textures.register(entry.id, entry.texture);
             *///?}
-            Minecraft.getInstance().getTextureManager().register(entry.id, entry.texture);
             entry.status = Status.READY;
             remember(key);
         } catch (Exception e) {
@@ -143,7 +153,15 @@ public final class Thumbnails {
         while (ORDER.size() > MAX_CACHED) {
             String oldest = ORDER.removeFirst();
             Entry old = CACHE.remove(oldest);
-            if (old != null && old.id != null) Minecraft.getInstance().getTextureManager().release(old.id);
+            if (old != null && old.id != null) release(old);
         }
+    }
+
+    private static void release(Entry entry) {
+        Minecraft.getInstance().getTextureManager().release(entry.id);
+        // Until 26.4 the texture manager closes what it releases; since then textures stay ours to close.
+        //? if >=26.4 {
+        if (entry.texture != null) entry.texture.close();
+        //?}
     }
 }

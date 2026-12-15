@@ -56,9 +56,9 @@ final class Ui {
         throw new NoSuchFieldException(name + " in " + type.getName());
     }
 
-    /** Call a (possibly private) method by name and argument count. */
+    /** Call a (possibly private) method by name and argument count; pass a class for a static method. */
     static Object call(Object target, String name, Object... args) {
-        for (Class<?> c = target.getClass(); c != null; c = c.getSuperclass()) {
+        for (Class<?> c = target instanceof Class<?> t ? t : target.getClass(); c != null; c = c.getSuperclass()) {
             for (Method m : c.getDeclaredMethods()) {
                 if (!m.getName().equals(name) || m.getParameterCount() != args.length) continue;
                 try {

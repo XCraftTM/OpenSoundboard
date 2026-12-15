@@ -1,3 +1,17 @@
+## OpenSoundboard 0.6.2
+
+Adds support for Minecraft 26.4.
+
+### New
+
+- Added support for **Minecraft 26.4**. It needs Fabric Loader 0.20.1 or newer and Fabric API 0.169.4 or newer.
+
+### Other Changes
+
+- Updated the build tools (Gradle 9.8.2, and Loom 1.19.7 for Minecraft 26.4).
+
+---
+
 ## OpenSoundboard 0.6.1
 
 Adds pitch controls: give your sounds a random pitch, a pitch of their own, or one pitch for all.

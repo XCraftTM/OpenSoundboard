@@ -1,6 +1,7 @@
 package de.xcrafttm.opensoundboard.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.sun.net.httpserver.HttpServer;
 import de.xcrafttm.opensoundboard.OpenSoundboardClient;
 import de.xcrafttm.opensoundboard.config.SoundboardConfig;
 import de.xcrafttm.opensoundboard.config.WheelLayoutConfig;
@@ -15,6 +16,9 @@ import de.xcrafttm.opensoundboard.tools.McCompat;
 import de.xcrafttm.opensoundboard.tools.SoundLibrary;
 import de.xcrafttm.opensoundboard.tools.SoundboardAudioSystem;
 import de.xcrafttm.opensoundboard.tools.VoiceBackend;
+import de.xcrafttm.opensoundboard.tools.YouTubeSearchManager;
+import de.xcrafttm.opensoundboard.tools.YtDlpManager;
+import de.xcrafttm.opensoundboard.ui.Thumbnails;
 import de.xcrafttm.opensoundboard.ui.widgets.Button;
 import de.xcrafttm.opensoundboard.ui.widgets.Choice;
 import de.xcrafttm.opensoundboard.ui.widgets.RangeSlider;
@@ -27,8 +31,14 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Method;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -597,7 +607,7 @@ public class OpenSoundboardGameTest implements FabricClientGameTest {
         });
     }
 
-    private static void downloader(ClientGameTestContext ctx, Report report) {
+    private static void downloader(ClientGameTestContext ctx, Report report) throws Exception {
         ctx.setScreen(() -> new DownloaderScreen(null));
         ctx.waitTicks(2);
         report.check("The downloader opens", Ui.screen(ctx) instanceof DownloaderScreen);
@@ -611,8 +621,116 @@ public class OpenSoundboardGameTest implements FabricClientGameTest {
         Ui.click(ctx, Ui.widget(ctx, Choice.class, w -> true));
         ctx.waitTicks(2);
         report.screenshot("Downloader - search mode");
+        thumbnails(ctx, report);
         Ui.click(ctx, Ui.widget(ctx, Choice.class, w -> true)); // back to link mode for the next run
         ctx.waitTick();
+    }
+
+    /**
+     * Search result thumbnails, with images from a local web server instead of YouTube. Expects the
+     * downloader in search mode.
+     */
+    private static void thumbnails(ClientGameTestContext ctx, Report report) throws Exception {
+        java.util.Map<String, Object> cache = thumbnailCache();
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/", exchange -> {
+            byte[] png = solidImage(exchange.getRequestURI().getPath().contains("magenta") ? 0xFF00FF : 0x00FF00);
+            exchange.sendResponseHeaders(200, png.length);
+            try (exchange) {
+                exchange.getResponseBody().write(png);
+            }
+        });
+        server.start();
+        try {
+            String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
+            // Load both before the rows are drawn, so drawing them never asks YouTube.
+            loadThumbnail(ctx, "test-magenta", base + "magenta.png");
+            loadThumbnail(ctx, "test-green", base + "green.png");
+            boolean loaded = Ui.waitUntil(ctx, 100, c -> thumbnailReady("test-magenta") && thumbnailReady("test-green"));
+            report.check("Thumbnails load", loaded);
+            if (!loaded) return;
+            Object first = cache.get("test-magenta");
+
+            showSearchResults(ctx, List.of(
+                    new YtDlpManager.SearchResult("test-magenta", "Magenta thumbnail", "Test channel", 65, 1234),
+                    new YtDlpManager.SearchResult("test-green", "Green thumbnail", "Test channel", 5, 1_500_000)));
+            BufferedImage shot = ImageIO.read(report.screenshot("Downloader - search results").toFile());
+            int magenta = countPixels(shot, 0xFF00FF);
+            int green = countPixels(shot, 0x00FF00);
+            report.check("Thumbnails are drawn in the search results", magenta > 3000 && green > 3000,
+                    magenta + " magenta and " + green + " green pixels");
+
+            showSearchResults(ctx, List.of());
+            for (int i = 0; i < 80; i++) loadThumbnail(ctx, "test-fill-" + i, base + "green.png");
+            boolean evicted = Ui.waitUntil(ctx, 200, c -> thumbnailReady("test-fill-79") && !cache.containsKey("test-magenta")
+                    && !cache.containsKey("test-green"));
+            report.check("Old thumbnails leave the full cache", evicted, cache.size() + " cached");
+            report.check("Removed thumbnails free their texture", ctx.computeOnClient(c -> textureClosed(Ui.field(first, "texture"))));
+            ctx.waitTicks(2);
+        } finally {
+            showSearchResults(ctx, List.of());
+            server.stop(0);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<String, Object> thumbnailCache() {
+        return (java.util.Map<String, Object>) Ui.field(Thumbnails.class, "CACHE");
+    }
+
+    private static void loadThumbnail(ClientGameTestContext ctx, String key, String url) {
+        ctx.runOnClient(c -> {
+            try {
+                var constructor = Class.forName(Thumbnails.class.getName() + "$Entry").getDeclaredConstructor();
+                constructor.setAccessible(true);
+                Object entry = constructor.newInstance();
+                thumbnailCache().put(key, entry);
+                Ui.call(Thumbnails.class, "load", key, url, entry);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    private static boolean thumbnailReady(String key) {
+        Object entry = thumbnailCache().get(key);
+        return entry != null && "READY".equals(String.valueOf(Ui.field(entry, "status")));
+    }
+
+    /** Whether the GPU texture behind a thumbnail is gone (older versions also forget about it). */
+    private static boolean textureClosed(Object texture) {
+        Object gpuTexture = Ui.field(texture, "texture");
+        return gpuTexture == null || Boolean.TRUE.equals(Ui.call(gpuTexture, "isClosed"));
+    }
+
+    private static void showSearchResults(ClientGameTestContext ctx, List<YtDlpManager.SearchResult> results) {
+        ctx.runOnClient(c -> {
+            Class<?> manager = YouTubeSearchManager.class;
+            Ui.setField(manager, "results", results);
+            Ui.setField(manager, "state", results.isEmpty() ? YouTubeSearchManager.State.IDLE : YouTubeSearchManager.State.DONE);
+            Ui.setField(manager, "revision", YouTubeSearchManager.snapshot().revision() + 1);
+        });
+        ctx.waitTicks(3);
+    }
+
+    private static byte[] solidImage(int rgb) throws IOException {
+        BufferedImage image = new BufferedImage(320, 180, BufferedImage.TYPE_INT_RGB);
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) image.setRGB(x, y, rgb);
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", out);
+        return out.toByteArray();
+    }
+
+    private static int countPixels(BufferedImage image, int rgb) {
+        int count = 0;
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                if ((image.getRGB(x, y) & 0xFFFFFF) == rgb) count++;
+            }
+        }
+        return count;
     }
 
     private static void wheelEditor(ClientGameTestContext ctx, Report report) {

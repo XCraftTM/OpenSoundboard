@@ -222,6 +222,15 @@ public final class UiCanvas {
 
     // ---- vanilla textures -----------------------------------------------------------------
 
+    /** How plain GUI textures are drawn. 26.3 moved the pipeline type, 26.4 gave the GUI its own; 1.21.1 has none. */
+    //? if >=26.4 {
+    static final net.minecraft.client.gui.GuiPipeline TEXTURED = net.minecraft.client.gui.GuiPipeline.TEXTURED;
+    //?} else if >=26.3 {
+    /*static final com.mojang.renderpearl.api.pipeline.RenderPipeline TEXTURED = net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED;
+    *///?} else if >=1.21.11 {
+    /*static final com.mojang.blaze3d.pipeline.RenderPipeline TEXTURED = net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED;
+    *///?}
+
     //? if >=1.21.11 {
     private static final Map<String, net.minecraft.resources.Identifier> IDS = new HashMap<>();
 
@@ -240,7 +249,7 @@ public final class UiCanvas {
     public void sprite(String path, int x, int y, int w, int h) {
         if (w <= 0 || h <= 0) return;
         //? if >=1.21.11 {
-        g.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id(path), x, y, w, h);
+        g.blitSprite(TEXTURED, id(path), x, y, w, h);
         //?} else {
         /*com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
@@ -272,7 +281,7 @@ public final class UiCanvas {
         if (w <= 0) return;
         String path = "textures/gui/" + (inWorld() ? "inworld_" : "") + (header ? "header" : "footer") + "_separator.png";
         //? if >=1.21.11 {
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id(path), x, y, 0F, 0F, w, 2, 32, 2);
+        g.blit(TEXTURED, id(path), x, y, 0F, 0F, w, 2, 32, 2);
         //?} else {
         /*com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         g.blit(id(path), x, y, 0F, 0F, w, 2, 32, 2);

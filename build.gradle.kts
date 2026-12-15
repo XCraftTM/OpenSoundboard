@@ -114,6 +114,11 @@ if (vpropOrNull("client.gametest")?.toBoolean() == true) {
             clearRunDirectory.set(true)
         }
     }
+    // Graphics backend for the tests, if not Minecraft's default: -Pgametest.graphics=opengl|vulkan, or
+    // client.gametest.graphics in the version's gradle.properties. Needs Minecraft 26.3+.
+    (providers.gradleProperty("gametest.graphics").orNull ?: vpropOrNull("client.gametest.graphics"))?.let { backend ->
+        loom.runs.named("clientGameTest") { programArgs("--graphicsBackend", backend) }
+    }
 }
 
 tasks.processResources {
