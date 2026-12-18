@@ -55,7 +55,7 @@
 
 | Minecraft              | Status                |
 |------------------------|-----------------------|
-| 26.4                   | ✅ Supported (latest)  |
+| 26.4, 26.4.1           | ✅ Supported (latest)  |
 | 26.3                   | ✅ Supported           |
 | 26.2                   | ✅ Supported           |
 | 26.1, 26.1.1, 26.1.2  | ✅ Supported           |
@@ -94,14 +94,14 @@ JAVA_HOME=<jdk-25> ./gradlew build
 JAVA_HOME=<jdk-25> ./gradlew buildAllJars
 ```
 
-The release jars are collected into `build/jars/` — one per version, e.g. `opensoundboard-0.6.2+mc26.4.jar`. (Each is also left in `versions/<version>/build/libs/`.)
+The release jars are collected into `build/jars/` — one per version, e.g. `opensoundboard-0.6.3+mc26.4.1.jar`. (Each is also left in `versions/<version>/build/libs/`.)
 
 To work on a single version, switch the active version first, then build or run just that node:
 
 ```bash
-./gradlew stonecutterSwitchTo26.4   # pick the active version
-./gradlew :26.4:build               # build just that node -> versions/26.4/build/libs/
-./gradlew client_26_4               # switch + launch its client
+./gradlew stonecutterSwitchTo26.4.1 # pick the active version
+./gradlew :26.4.1:build             # build just that node -> versions/26.4.1/build/libs/
+./gradlew client_26_4_1             # switch + launch its client
 ```
 
 > Minecraft 26.x builds require the Gradle daemon to run on Java 25 (set `JAVA_HOME` accordingly); 1.21.x versions target Java 21 but build fine on a Java 25 daemon too. The root `build` task delegates to the isolated Stonecutter builds; use a fully qualified task such as `:1.21.11:build` when working on only the active version.

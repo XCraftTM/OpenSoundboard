@@ -1,3 +1,17 @@
+## OpenSoundboard 0.6.3
+
+Adds support for Minecraft 26.4.1.
+
+### New
+
+- Added support for **Minecraft 26.4.1** (the same jar supports both 26.4 and 26.4.1). It needs Fabric Loader 0.20.1 or newer and Fabric API 0.170.0 or newer.
+
+### Other Changes
+
+- Updated 26.4.x dependencies to Fabric API 0.170.0+26.4.1, Simple Voice Chat 2.6.28+26.4.1, and Mod Menu 22.0.0-rc.2.
+
+---
+
 ## OpenSoundboard 0.6.2
 
 Adds support for Minecraft 26.4.

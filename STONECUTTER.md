@@ -9,7 +9,7 @@ Currently supported build targets are listed in [`versions/supported.txt`](versi
 - Minecraft 26.1.2
 - Minecraft 26.2
 - Minecraft 26.3
-- Minecraft 26.4
+- Minecraft 26.4.1
 
 ## Requirements
 
@@ -64,7 +64,7 @@ PowerShell or Command Prompt:
 .\gradlew.bat stonecutterSwitchTo26.1.2
 .\gradlew.bat stonecutterSwitchTo26.2
 .\gradlew.bat stonecutterSwitchTo26.3
-.\gradlew.bat stonecutterSwitchTo26.4
+.\gradlew.bat stonecutterSwitchTo26.4.1
 ```
 
 Linux or macOS:
@@ -75,7 +75,7 @@ Linux or macOS:
 ./gradlew stonecutterSwitchTo26.1.2
 ./gradlew stonecutterSwitchTo26.2
 ./gradlew stonecutterSwitchTo26.3
-./gradlew stonecutterSwitchTo26.4
+./gradlew stonecutterSwitchTo26.4.1
 ```
 
 After switching, IDE imports, Minecraft dependencies, mappings, and Stonecutter conditions correspond to that active version.
@@ -175,6 +175,7 @@ Convenience tasks switch to the requested version and launch its Minecraft clien
 .\gradlew.bat client_26_1_2
 .\gradlew.bat client_26_2
 .\gradlew.bat client_26_3
+.\gradlew.bat client_26_4_1
 ```
 
 Java 25 is required when launching a 26.x client:
@@ -198,7 +199,7 @@ You can also switch manually and use the generated project task:
 Run them for the active version (a game window opens and drives itself for about a minute; do not click into it):
 
 ```powershell
-.\gradlew.bat :26.4:runClientGameTest
+.\gradlew.bat :26.4.1:runClientGameTest
 ```
 
 Results land in `versions/<version>/build/run/clientGameTest/`:
@@ -217,10 +218,10 @@ The client gametest API exists from Minecraft 1.21.4, so 1.21.1 has no in-game t
 From Minecraft 26.3 on, the tests can run on a chosen graphics backend:
 
 ```powershell
-.\gradlew.bat :26.4:runClientGameTest "-Pgametest.graphics=vulkan"
+.\gradlew.bat :26.4.1:runClientGameTest "-Pgametest.graphics=vulkan"
 ```
 
-Without it, `client.gametest.graphics` from the version's `gradle.properties` applies, then Minecraft's default. 26.4 is set to `opengl`: its default is Vulkan, and there the window resize in the tests crashes the game (`VK_ERROR_DEVICE_LOST`) on some NVIDIA drivers, even with the mod switched off.
+Without it, `client.gametest.graphics` from the version's `gradle.properties` applies, then Minecraft's default. 26.4.x is set to `opengl`: its default is Vulkan, and there the window resize in the tests crashes the game (`VK_ERROR_DEVICE_LOST`) on some NVIDIA drivers, even with the mod switched off.
 
 ## Editing Version-Dependent Code
 
@@ -325,6 +326,6 @@ The full `buildAllJars` task already cleans every version automatically.
 | `client_26_2` | Switch to 26.2 and launch its client |
 | `build` | Build and collect every supported version |
 | `buildAllJars` | Explicit name of the multi-version release build |
-| `:26.4:runClientGameTest` | Run the in-game tests on the active version |
+| `:26.4.1:runClientGameTest` | Run the in-game tests on the active version |
 | `testAllVersions` | Run the in-game tests on every version and collect screenshots |
 | `:common:test` | Run the unit tests |
